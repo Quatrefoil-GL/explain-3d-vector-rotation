@@ -372,7 +372,7 @@
           :schema $ quote $ Fn Bool Bool (-> Unit) (:features :io :js-ffi :state)
         'reload! $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn reload! ()
-            if (non-nil? build-errors) (hud! |error build-errors)
+            if (js-present? build-errors) (hud! |error build-errors)
               do (hud! |ok~ nil) (clear-cache!) (clear-control-loop!) (handle-control-events) (respo/clear-cache!) (remove-watch! *store :changes) (add-watch! *store :changes on-store-change!) (render-app!) (set! js/window.onkeydown handle-key-event) (println |Code-updated.)
             , &unit
           :examples $ []
