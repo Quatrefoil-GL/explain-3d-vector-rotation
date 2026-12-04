@@ -3,9 +3,9 @@ Explain 3D vector rotation
 
 Demo: http://r.tiye.me/Quatrefoil-GL/expain-3d-vector-rotation/
 
-### Calcit 0.53.0 使用说明
+### Calcit 0.58.2 使用说明
 
-请配对 Calcit 和 `@calcit/procs` 0.53.0，重新安装依赖并构建。Quatrefoil 升级至 0.3.13，场景与菜单保持；热更新继续使用 HUD。依赖升级可能产生视觉差异，VR 和移动设备尚未验收。
+请配对 Calcit 和 `@calcit/procs` 0.58.2，重新安装依赖并构建。Quatrefoil 升级至 0.3.13，场景与菜单保持；热更新继续使用 HUD。依赖升级可能产生视觉差异，VR 和移动设备尚未验收。
 
 ### Calcit 0.46.0 使用说明
 
