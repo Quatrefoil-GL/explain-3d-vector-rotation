@@ -338,7 +338,7 @@
           :schema $ quote $ Fn Op Payload (-> Unit) (:generics Op Payload)
         'main! $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn main! ()
-            when dev? (load-console-formatter!) (println |Run-in-dev-mode)
+            when dev? (calcit.js/load-console-formatter!) (println |Run-in-dev-mode)
             set-perspective-camera! $ {} (:fov 45)
               :aspect $ / (browser/viewport-width) (browser/viewport-height)
               :near 0.1
@@ -351,7 +351,7 @@
               (:none) (raise |Missing-canvas-element)
             render-app!
             add-watch! *store :changes on-store-change!
-            set! js/window.onkeydown handle-key-event
+            calcit.js/set! js/window.onkeydown handle-key-event
             render-control!
             handle-control-events
             init-controls!
@@ -373,7 +373,7 @@
         'reload! $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn reload! ()
             if (js-present? build-errors) (hud! |error build-errors)
-              do (hud! |ok~ nil) (clear-cache!) (clear-control-loop!) (handle-control-events) (respo/clear-cache!) (remove-watch! *store :changes) (add-watch! *store :changes on-store-change!) (render-app!) (set! js/window.onkeydown handle-key-event) (println |Code-updated.)
+              do (hud! |ok~ nil) (clear-cache!) (clear-control-loop!) (handle-control-events) (respo/clear-cache!) (remove-watch! *store :changes) (add-watch! *store :changes on-store-change!) (render-app!) (calcit.js/set! js/window.onkeydown handle-key-event) (println |Code-updated.)
             , &unit
           :examples $ []
           :schema $ quote $ Fn (-> Unit) (:features :io :js-ffi :state)
