@@ -1,5 +1,5 @@
 
-{} (:calcit-version |0.60.1)
+{} (:calcit-version |0.61.0)
   :version |0.0.4
   :dependencies $ {} (|Quatrefoil-GL/quatrefoil |0.3.13)
     |Respo/respo-markdown.calcit |0.9.14
