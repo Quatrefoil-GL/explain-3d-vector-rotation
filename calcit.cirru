@@ -395,7 +395,6 @@
       :ns $ %{} 'NsEntry (:doc |)
         :code $ quote $ ns app.main
           :require
-            |@quatrefoil/utils :refer $ inject-tree-methods
             quatrefoil.core :refer $ render-canvas! init-controls! clear-cache! init-renderer! handle-key-event handle-control-events
             app.comp.container :refer $ comp-container
             app.updater :refer $ updater
@@ -409,6 +408,7 @@
             js-ffi.browser :as browser
             quaternion.vector :refer $ v3
             respo.ffi.browser :as respo-dom
+            |@quatrefoil/utils :refer $ inject_tree_methods
     'app.math $ %{} 'FileEntry
       :defs $ {}
         'cross-unit $ %{} 'CodeEntry (:doc |)
