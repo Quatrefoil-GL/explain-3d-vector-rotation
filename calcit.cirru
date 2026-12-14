@@ -118,12 +118,12 @@
                 :position $ [] -40 0 0
                 :material $ {} (:kind :mesh-lambert) (:color 0x808080) (:opacity 0.6)
                 :event $ {} $ :click
-                  fn (e d!) (d! :demo nil)
+                  quatrefoil.schema/EventHandler :click $ fn (e d!) (d! :demo nil)
               sphere $ {} (:radius 8)
                 :position $ [] 10 0 0
                 :material $ {} (:kind :mesh-lambert) (:opacity 0.6) (:color 0x9050c0)
                 :event $ {} $ :click
-                  fn (e d!) (d! :canvas nil)
+                  quatrefoil.schema/EventHandler :click $ fn (e d!) (d! :canvas nil)
               group ({})
                 text $ {} (:text |Quatrefoil) (:size 4) (:height 2)
                   :position $ [] -30 0 20
@@ -132,11 +132,11 @@
                 :position $ [] -10 20 0
                 :material $ {} (:kind :mesh-basic) (:color 0xffff55) (:opacity 0.8) (:transparent true)
                 :event $ {} $ :click
-                  fn (e d!) (d! :canvas nil)
+                  quatrefoil.schema/EventHandler :click $ fn (e d!) (d! :canvas nil)
               point-light $ {} (:color 0xffff55) (:intensity 2) (:distance 200)
                 :position $ [] -10 20 0
           :examples $ []
-          :schema $ quote $ Fn (-> quatrefoil.schema/Component)
+          :schema $ quote $ Fn (-> quatrefoil.schema/Component) (:features :io :state)
         'comp-grid $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn comp-grid (look-distance screen-x screen-y)
             let
@@ -178,7 +178,7 @@
             let
                 material $ match color
                   (:some value) (assoc style-point :color value)
-                  (:none) (assoc style-point :color nil)
+                  (:none) (dissoc style-point :color)
               group
                 {} $ :position position
                 sphere $ {} (:radius 1) (:material material)
@@ -209,7 +209,7 @@
           :code $ quote $ def style-point
             {} (:kind :mesh-lambert) (:color 0x808080) (:opacity 0.9)
           :examples $ []
-          :schema $ quote $ Map Tag (JsNullish MaterialValue)
+          :schema $ quote $ Map Tag quatrefoil.schema/PropValue
         'sum-squares $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn sum-squares (& xs)
             -> xs (map square) (reduce 0 &+)
@@ -265,11 +265,15 @@
         'comp-nav $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defcomp comp-nav (menu?)
             respo.core/list->
-              {} $ :class-name css-nav
+              {} $ :class-name $ str css/global "| " css-nav
               concat
                 [] $ [] 0 $ a
                   {} (:inner-text |Menu) (:class-name css/link)
                     :on-click $ fn (e d!)
+                      hint-fn $ Fn respo.schema/RespoEvent
+                        Fn Op (-> Unit) (:features :io :state)
+                        -> Unit
+                        :features :io :state
                       d! $ Op :toggle-menu
                 if menu?
                   [] $ [] 1 $ div
@@ -282,8 +286,7 @@
           :schema $ quote $ Fn Bool (-> respo.schema/Component) (:features :state)
         'css-nav $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defstyle css-nav
-            {} $ |$0 $ merge ui/global
-              {} (:color :white) (:position :absolute) (:top 0) (:left 0)
+            {} $ |$0 $ {} (:color :white) (:position :absolute) (:top 0) (:left 0)
           :examples $ []
           :schema $ quote String
         'css-pop-menu $ %{} 'CodeEntry (:doc |)
@@ -344,11 +347,12 @@
               :near 0.1
               :far 1000
               :position $ v3 0 1 2
-            inject-tree-methods
-            match (browser/query-selector |canvas)
-              (:some canvas-el)
+            (js-cast inject-tree-methods (Fn (-> Unit)))
+            let
+                canvas-el $ js/document.querySelector |canvas
+              if (js-present? canvas-el)
                 init-renderer! canvas-el $ {} $ :background 0x110022
-              (:none) (raise |Missing-canvas-element)
+                raise |Missing-canvas-element
             render-app!
             add-watch! *store :changes on-store-change!
             calcit.js/set! js/window.onkeydown handle-key-event
@@ -372,8 +376,10 @@
           :schema $ quote $ Fn Bool Bool (-> Unit) (:features :io :js-ffi :state)
         'reload! $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn reload! ()
-            if (js-present? build-errors) (hud! |error build-errors)
-              do (hud! |ok~ nil) (clear-cache!) (clear-control-loop!) (handle-control-events) (respo/clear-cache!) (remove-watch! *store :changes) (add-watch! *store :changes on-store-change!) (render-app!) (calcit.js/set! js/window.onkeydown handle-key-event) (println |Code-updated.)
+            let
+                hud-fn $ js-cast hud! $ Fn String (JsNullish JsObject) (-> Unit)
+              if (js-present? build-errors) (hud-fn |error build-errors)
+                do (hud-fn |ok~ nil) (clear-cache!) (clear-control-loop!) (handle-control-events) (respo/clear-cache!) (remove-watch! *store :changes) (add-watch! *store :changes on-store-change!) (render-app!) (calcit.js/set! js/window.onkeydown handle-key-event) (println |Code-updated.)
             , &unit
           :examples $ []
           :schema $ quote $ Fn (-> Unit) (:features :io :js-ffi :state)
