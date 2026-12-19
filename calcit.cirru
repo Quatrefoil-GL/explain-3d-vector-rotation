@@ -41,7 +41,8 @@
               :v3 a b c
               v-scale
                 v3 (* -1 a b) (sum-squares a c) (* -1 b c)
-                / 1 $ sqrt $ sum-squares (* a b) (sum-squares a c) (* b c)
+                / 1 $ sqrt $ sum-squares (* a b) (sum-squares a c)
+                  Some $ * b c
           :examples $ []
           :schema $ quote $ Fn quaternion.vector/V3 (-> quaternion.vector/V3)
         'comp-axis $ %{} 'CodeEntry (:doc |)
@@ -61,7 +62,7 @@
                 s 0.5
                 targets $ [] $ v3 80 70 -50
                 projections $ map targets $ fn (p)
-                  hint-fn $ Fn quaternion.vector/V3 $ -> Projection
+                  fn-type $ Fn quaternion.vector/V3 $ -> Projection
                   transform-3d p look-distance s
                 scaled 0.006
               scene ({})
@@ -79,7 +80,7 @@
                       , v3-list
                     :material $ assoc style-bold-line :color 0x44aa44
                   group ({}) & $ map-indexed projections $ fn (idx pro)
-                    hint-fn $ Fn Number Projection $ -> quatrefoil.schema/Shape
+                    fn-type $ Fn Number Projection $ -> quatrefoil.schema/Shape
                     let
                         q-point $ v-scale look-distance $ :scale pro
                         distance-v $ v- (:p0 pro) q-point
@@ -101,7 +102,7 @@
                         mesh-line $ {}
                           :points $ map (range 320)
                             fn (idx)
-                              hint-fn $ Fn Number $ -> (List Number)
+                              fn-type $ Fn Number $ -> (List Number)
                               v3-list $ v+ q-point
                                 v-scale distance-v $ cos $ * idx 0.02
                                 v-scale next-axis $ sin $ * idx 0.02
@@ -118,12 +119,12 @@
                 :position $ [] -40 0 0
                 :material $ {} (:kind :mesh-lambert) (:color 0x808080) (:opacity 0.6)
                 :event $ {} $ :click
-                  quatrefoil.schema/EventHandler :click $ fn (e d!) (d! :demo nil)
+                  quatrefoil.schema/EventHandler :click $ fn (e d!) (d! :demo false)
               sphere $ {} (:radius 8)
                 :position $ [] 10 0 0
                 :material $ {} (:kind :mesh-lambert) (:opacity 0.6) (:color 0x9050c0)
                 :event $ {} $ :click
-                  quatrefoil.schema/EventHandler :click $ fn (e d!) (d! :canvas nil)
+                  quatrefoil.schema/EventHandler :click $ fn (e d!) (d! :canvas false)
               group ({})
                 text $ {} (:text |Quatrefoil) (:size 4) (:height 2)
                   :position $ [] -30 0 20
@@ -132,7 +133,7 @@
                 :position $ [] -10 20 0
                 :material $ {} (:kind :mesh-basic) (:color 0xffff55) (:opacity 0.8) (:transparent true)
                 :event $ {} $ :click
-                  quatrefoil.schema/EventHandler :click $ fn (e d!) (d! :canvas nil)
+                  quatrefoil.schema/EventHandler :click $ fn (e d!) (d! :canvas false)
               point-light $ {} (:color 0xffff55) (:intensity 2) (:distance 200)
                 :position $ [] -10 20 0
           :examples $ []
@@ -146,7 +147,7 @@
                   :segments $ concat
                     map (range -5 6)
                       fn (i)
-                        hint-fn $ Fn Number $ ->
+                        fn-type $ Fn Number $ ->
                           List $ List Number
                         map
                           []
@@ -159,7 +160,7 @@
                           , v3-list
                     map (range -5 6)
                       fn (i)
-                        hint-fn $ Fn Number $ ->
+                        fn-type $ Fn Number $ ->
                           List $ List Number
                         map
                           []
@@ -211,10 +212,13 @@
           :examples $ []
           :schema $ quote $ Map Tag quatrefoil.schema/PropValue
         'sum-squares $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defn sum-squares (& xs)
-            -> xs (map square) (reduce 0 &+)
+          :code $ quote $ defn sum-squares (a b c)
+            + (square a) (square b)
+              match c
+                (:some v) (square v)
+                (:none) 0
           :examples $ []
-          :schema $ quote $ Fn (& Number) (-> Number)
+          :schema $ quote $ Fn Number Number (Option Number) (-> Number)
         'transform-3d $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn transform-3d (point look-distance s)
             match point $
@@ -270,7 +274,7 @@
                 [] $ [] 0 $ a
                   {} (:inner-text |Menu) (:class-name css/link)
                     :on-click $ fn (e d!)
-                      hint-fn $ Fn respo.schema/RespoEvent
+                      fn-type $ Fn respo.schema/RespoEvent
                         Fn Op (-> Unit) (:features :io :state)
                         -> Unit
                         :features :io :state
@@ -298,11 +302,12 @@
           :schema $ quote String
         'load-content $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defmacro load-content (file)
-            read-file $ str |docs/ file
+            let
+                p $ str |docs/ file
+              quasiquote $ include-text ~p
           :examples $ []
-          :schema $ quote $ Macro (Expr String)
+          :schema $ quote $ Macro Syntax
             -> $ Expr String
-            :capabilities :fs-read
       :ns $ %{} 'NsEntry (:doc |)
         :code $ quote $ ns app.comp.nav
           :require
@@ -331,9 +336,10 @@
         'dispatch! $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn dispatch! (op)
             reset! *store $ updater @*store op
+            render-app!
             , &unit
           :examples $ []
-          :schema $ quote $ Fn app.updater/Op (-> Unit) (:features :state)
+          :schema $ quote $ Fn app.updater/Op (-> Unit) (:features :io :js-ffi :state)
         'ignore-scene-event! $ %{} 'CodeEntry
           :doc "|The static scene has no operation dispatch. Navigation uses the separate typed Respo callback."
           :code $ quote $ defn ignore-scene-event! (_op _payload) &unit
@@ -354,7 +360,6 @@
                 init-renderer! canvas-el $ {} $ :background 0x110022
                 raise |Missing-canvas-element
             render-app!
-            add-watch! *store :changes on-store-change!
             calcit.js/set! js/window.onkeydown handle-key-event
             render-control!
             handle-control-events
@@ -379,7 +384,7 @@
             let
                 hud-fn $ js-cast hud! $ Fn String (JsNullish JsObject) (-> Unit)
               if (js-present? build-errors) (hud-fn |error build-errors)
-                do (hud-fn |ok~ nil) (clear-cache!) (clear-control-loop!) (handle-control-events) (respo/clear-cache!) (remove-watch! *store :changes) (add-watch! *store :changes on-store-change!) (render-app!) (calcit.js/set! js/window.onkeydown handle-key-event) (println |Code-updated.)
+                do (hud-fn |ok~ nil) (clear-cache!) (clear-control-loop!) (handle-control-events) (respo/clear-cache!) (render-app!) (calcit.js/set! js/window.onkeydown handle-key-event) (println |Code-updated.)
             , &unit
           :examples $ []
           :schema $ quote $ Fn (-> Unit) (:features :io :js-ffi :state)
@@ -388,7 +393,7 @@
             render-canvas! (comp-container) ignore-scene-event!
             respo/render! (mount-target) (comp-nav @*store)
               fn (op)
-                hint-fn $ Fn app.updater/Op $ -> Unit
+                fn-type $ Fn app.updater/Op $ -> Unit
                 dispatch! op
           :examples $ []
           :schema $ quote $ Fn (-> Unit) (:features :io :js-ffi :state)
